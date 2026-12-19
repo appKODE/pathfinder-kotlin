@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.15.1 - 2026-12-19
+* Publishes `pathfinder-ui-common` and `pathfinder-ui-compose`, missing from 0.15.0. Use 0.15.1 instead of 0.15.0
+
 ## 0.15.0 - 2026-12-19
 * Toolchain: Kotlin 2.4.21, Gradle 9.9.4, AGP 9.5.3, Compose Multiplatform 1.13.0, coroutines 1.11.0,
   `compileSdk` 37.1. `pathfinder-android-ui-compose` stays on androidx Compose 1.10.6 (the minimum, not a pin):

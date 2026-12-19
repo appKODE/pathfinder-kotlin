@@ -62,6 +62,10 @@ jobs:
           export ORG_GRADLE_PROJECT_signingInMemoryKey="$(gpg --armor --export-secret-keys ci-local-publish@localhost)"
           export ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=''
           ./gradlew --no-daemon --stacktrace publishToMavenLocal
+          # every module that applies the publish plugin must be published by the release workflow's root task
+          for artifact in pathfinder pathfinder-store-sqldelight pathfinder-ui-common pathfinder-ui-compose pathfinder-android-ui-compose; do
+            ls ~/.m2/repository/ru/kode/pathfinder/$artifact/*/$artifact-*.pom
+          done
           for artifact in pathfinder pathfinder-store-sqldelight pathfinder-ui-common pathfinder-ui-compose; do
             module=~/.m2/repository/ru/kode/pathfinder/$artifact/*/$artifact-*.module
             grep -q '"name": "jsApiElements-published"' $module

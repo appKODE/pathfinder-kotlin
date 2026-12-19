@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+* Every artifact is multiplatform with one target set: Android, JVM, iosArm64, iosSimulatorArm64, iosX64,
+  macosArm64, js (browser), wasmJs (browser). `pathfinder-ui-compose` has no macOS target,
+  `pathfinder-android-ui-compose` stays Android-only
+* `pathfinder`: MD5 of the configuration checksum is common Kotlin instead of `MessageDigest`/CoreCrypto (same
+  checksums). Store observation and listener calls run on `Dispatchers.Default` instead of `Dispatchers.IO`
+  (there is no IO dispatcher on web): stores move their blocking work to IO themselves, as `SqlDelightStore` does
+* `Store.savePathVariables` and `Store.saveQueryParameters` (suspend) replace the blocking `updatePathVariables` and
+  `updateQueryParameters`, which are deprecated. The new methods delegate to the old ones by default, so custom
+  stores keep working; `SqlDelightStore` implements only the new ones
+* `pathfinder-store-sqldelight`: the schema is generated asynchronous to support the web worker driver. Drivers
+  created by hand need `PathFinderDatabase.Schema.synchronous()` (`app.cash.sqldelight.async.coroutines`).
+  New factories: `SqlDelightStore(url)` on JVM (SQLite JDBC, in memory by default) and
+  `createSqlDelightStore(driver)` on web (sql.js worker, in memory). Saving path variables or query parameters
+  writes in one transaction. iOS factory `SqlDelightStore()` also works on macOS
+* New `pathfinder-ui-common`: state and actions of the configuration panel (`UrlListModel`, `ViewState`) and its
+  texts and formatting (`Texts`), without Compose
+* New `pathfinder-ui-compose`: the configuration panel on Compose Multiplatform (Android, iOS, JVM desktop, js,
+  wasmJs), `PathFinder.createConfigurationPanelController()` in `ru.kode.pathfinder.ui.compose`
+* `pathfinder-android-ui-compose` uses `pathfinder-ui-common` and no longer depends on amvi (and unicorn2).
+  `UrlListViewModel`, `Intents`, `ViewState`, `BaseScreenUi` and the editor props leave its public API (the state
+  and props are in `ru.kode.pathfinder.ui` now), its string resources are replaced by `Texts`
+
 ## 0.14.2 - 2026-11-11
 * `pathfinder-android-ui-compose` moves to amvi 0.10.0, which depends on `ru.kode:unicorn2` 2.3.0 instead of
   `ru.dimsuz:unicorn2-jvm` 2.2.0: apps on `ru.kode:unicorn2` failed `checkDuplicateClasses`

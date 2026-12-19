@@ -1,6 +1,7 @@
 package ru.kode.pathfinder
 
 import kotlinx.coroutines.test.runTest
+import ru.kode.pathfinder.test.FakeStore
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -66,7 +67,7 @@ class DefaultResolverTest {
     val (store, resolver) = resolver()
     val configurationId = store.readUrlConfiguration(user.id, dev.id)!!.id
 
-    store.updatePathVariables(configurationId, mapOf("categoryId" to "stored", "userId" to " "))
+    store.savePathVariables(configurationId, mapOf("categoryId" to "stored", "userId" to " "))
 
     assertEquals(
       "https://dev.example.com/categories/stored/users/4",
@@ -84,13 +85,13 @@ class DefaultResolverTest {
       resolver.buildUrl(list.id, queryParameters = mapOf("lang" to "en"))
     )
 
-    store.updateQueryParameters(configurationId, mapOf("lang" to "ru"))
+    store.saveQueryParameters(configurationId, mapOf("lang" to "ru"))
     assertEquals(
       "https://dev.example.com/users?lang=ru",
       resolver.buildUrl(list.id, queryParameters = mapOf("lang" to "en"))
     )
 
-    store.updateQueryParameters(configurationId, mapOf("lang" to ""))
+    store.saveQueryParameters(configurationId, mapOf("lang" to ""))
     assertEquals(
       "https://dev.example.com/users?lang=en",
       resolver.buildUrl(list.id, queryParameters = mapOf("lang" to "en"))

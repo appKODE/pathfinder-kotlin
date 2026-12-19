@@ -1,9 +1,12 @@
 package ru.kode.pathfinder.android.store
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import app.cash.sqldelight.db.SqlDriver
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -26,8 +29,9 @@ import ru.kode.pathfinder.android.store.Environment as EnvironmentStorageModel
 import ru.kode.pathfinder.android.store.FallbackConfiguration as FallbackConfigurationStorageModel
 
 /**
- * [Store] backed by SQLDelight. Create the [driver] with [PathFinderDatabase.Schema],
- * or use the platform factory `SqlDelightStore(context)` (Android) / `SqlDelightStore()` (iOS).
+ * [Store] backed by SQLDelight. Create the [driver] with `PathFinderDatabase.Schema.synchronous()` (the schema is
+ * asynchronous, to support web), or use the platform factory: `SqlDelightStore(context)` (Android),
+ * `SqlDelightStore()` (Apple), `SqlDelightStore(url)` (JVM), `createSqlDelightStore(driver)` (web).
  */
 class SqlDelightStore(driver: SqlDriver) : Store {
 
@@ -40,8 +44,8 @@ class SqlDelightStore(driver: SqlDriver) : Store {
   )
 
   override suspend fun saveConfiguration(configuration: Configuration) {
-    withContext(Dispatchers.IO) {
-      val version = database.configurationQueries.findVersion().executeAsOneOrNull()?.version
+    withContext(ioDispatcher) {
+      val version = database.configurationQueries.findVersion().awaitAsOneOrNull()?.version
       val newVersion = configuration.computeChecksum()
       if (version == null || version != newVersion) {
         if (version != null) {
@@ -57,9 +61,9 @@ class SqlDelightStore(driver: SqlDriver) : Store {
   // Does not touch the configuration version: it always is a checksum of the declared configuration,
   // so runtime changes survive app restarts until the declared configuration changes.
   override suspend fun replaceEnvironment(environment: Environment) {
-    withContext(Dispatchers.IO) {
+    withContext(ioDispatcher) {
       database.transaction {
-        val isNew = database.environmentQueries.findById(environment.id.value).executeAsOneOrNull() == null
+        val isNew = database.environmentQueries.findById(environment.id.value).awaitAsOneOrNull() == null
         database.environmentQueries.insertOne(environment.toStorageModel())
         if (isNew) {
           val urlSpecs = database.urlConfigurationQueries
@@ -71,27 +75,27 @@ class SqlDelightStore(driver: SqlDriver) : Store {
                 baseUrlKey = baseUrlKey,
               )
             }
-            .executeAsList()
+            .awaitAsList()
           saveInitialUrlConfigurations(environment, urlSpecs)
         }
       }
     }
   }
 
-  private fun replaceConfiguration(configuration: Configuration, newVersion: String) {
+  private suspend fun replaceConfiguration(configuration: Configuration, newVersion: String) {
     database.transaction {
       val previousEnvironmentId =
-        database.configurationQueries.findActiveEnvironment().executeAsOneOrNull()
+        database.configurationQueries.findActiveEnvironment().awaitAsOneOrNull()
       val activeEnvironmentId =
         configuration.environments.find { it.id.value == previousEnvironmentId }?.id
           ?: configuration.defaultEnvironmentId
 
-      database.environmentQueries.deleteAll()
+      database.environmentQueries.deleteAll().await()
 
       database.configurationQueries.upsertVersion(
         version = newVersion,
         activeEnvironmentId = activeEnvironmentId.value
-      )
+      ).await()
       configuration.environments.forEach { environment ->
         database.environmentQueries.insertOne(environment.toStorageModel())
         saveInitialUrlConfigurations(environment, configuration.urlSpecs)
@@ -99,7 +103,7 @@ class SqlDelightStore(driver: SqlDriver) : Store {
     }
   }
 
-  private fun saveInitialUrlConfigurations(environment: Environment, urlSpecs: List<UrlSpec>) {
+  private suspend fun saveInitialUrlConfigurations(environment: Environment, urlSpecs: List<UrlSpec>) {
     urlSpecs.forEach { spec ->
       val configuration = spec.toUrlConfigurationStorageModel(environment.id)
       database.urlConfigurationQueries.insertOne(configuration)
@@ -129,43 +133,44 @@ class SqlDelightStore(driver: SqlDriver) : Store {
   }
 
   override suspend fun changeActiveEnvironment(id: EnvironmentId) {
-    withContext(Dispatchers.IO) {
-      database.configurationQueries.upsertActiveEnvironmentId(id.value)
+    withContext(ioDispatcher) {
+      database.configurationQueries.upsertActiveEnvironmentId(id.value).await()
     }
   }
 
   override fun activeEnvironmentId(): Flow<EnvironmentId?> = database.configurationQueries
     .findActiveEnvironment()
     .asFlow()
-    .map { it.executeAsOneOrNull()?.let(::EnvironmentId) }
+    .mapToOneOrNull(ioDispatcher)
+    .map { it?.let(::EnvironmentId) }
 
-  override suspend fun readActiveEnvironmentId(): EnvironmentId? = withContext(Dispatchers.IO) {
-    database.configurationQueries.findActiveEnvironment().executeAsOneOrNull()
+  override suspend fun readActiveEnvironmentId(): EnvironmentId? = withContext(ioDispatcher) {
+    database.configurationQueries.findActiveEnvironment().awaitAsOneOrNull()
       ?.let(::EnvironmentId)
   }
 
   override fun environments(): Flow<List<Environment>> = database.environmentQueries
     .findAll(::mapToEnvironmentDomainModel)
     .asFlow()
-    .map { it.executeAsList() }
+    .mapToList(ioDispatcher)
 
-  override suspend fun readEnvironments(): List<Environment> = withContext(Dispatchers.IO) {
+  override suspend fun readEnvironments(): List<Environment> = withContext(ioDispatcher) {
     database.environmentQueries
       .findAll(::mapToEnvironmentDomainModel)
-      .executeAsList()
+      .awaitAsList()
   }
 
-  override suspend fun readEnvironmentById(id: EnvironmentId): Environment? = withContext(Dispatchers.IO) {
+  override suspend fun readEnvironmentById(id: EnvironmentId): Environment? = withContext(ioDispatcher) {
     database.environmentQueries
       .findById(id.value, ::mapToEnvironmentDomainModel)
-      .executeAsOneOrNull()
+      .awaitAsOneOrNull()
   }
 
   override fun urlConfigurations(environmentId: EnvironmentId): Flow<List<UrlConfiguration>> = combine(
     database.urlConfigurationQueries
-      .findByEnvironmentId(environmentId.value).asFlow().map { it.executeAsList() },
-    database.pathVariableQueries.findAll().asFlow().map { it.executeAsList() },
-    database.queryParameterQueries.findAll().asFlow().map { it.executeAsList() },
+      .findByEnvironmentId(environmentId.value).asFlow().mapToList(ioDispatcher),
+    database.pathVariableQueries.findAll().asFlow().mapToList(ioDispatcher),
+    database.queryParameterQueries.findAll().asFlow().mapToList(ioDispatcher),
   ) { configurations, pathVariables, queryParameters ->
     configurations.map { configuration ->
       UrlConfiguration(
@@ -185,47 +190,55 @@ class SqlDelightStore(driver: SqlDriver) : Store {
   }
 
   override suspend fun readUrlConfiguration(urlSpecId: UrlSpecId, environmentId: EnvironmentId): UrlConfiguration? =
-    withContext(Dispatchers.IO) {
+    withContext(ioDispatcher) {
       val configurationSM = database.urlConfigurationQueries
         .findByEnvironmentAndSpecId(environmentId.value, urlSpecId.value)
-        .executeAsOneOrNull()
+        .awaitAsOneOrNull()
       if (configurationSM != null) {
         val pathVariables = database.pathVariableQueries
           .findByConfigurationId(configurationSM.id)
-          .executeAsList()
+          .awaitAsList()
         val queryParameters = database.queryParameterQueries
           .findByConfigurationId(configurationSM.id)
-          .executeAsList()
+          .awaitAsList()
         configurationSM.toDomainModel(pathVariables, queryParameters)
       } else {
         null
       }
     }
 
-  override fun updatePathVariables(id: UrlConfiguration.Id, pathVariableValues: Map<String, String>) {
-    pathVariableValues.entries.forEach { (name, value) ->
-      database.pathVariableQueries.updateOne(
-        name = name,
-        value = value,
-        urlConfigurationId = id.value,
-        updatedAt = currentTimeMillis(),
-      )
+  override suspend fun savePathVariables(id: UrlConfiguration.Id, pathVariableValues: Map<String, String>) {
+    withContext(ioDispatcher) {
+      database.transaction {
+        pathVariableValues.entries.forEach { (name, value) ->
+          database.pathVariableQueries.updateOne(
+            name = name,
+            value = value,
+            urlConfigurationId = id.value,
+            updatedAt = currentTimeMillis(),
+          )
+        }
+      }
     }
   }
 
-  override fun updateQueryParameters(id: UrlConfiguration.Id, queryParameterValues: Map<String, String>) {
-    queryParameterValues.entries.forEach { (name, value) ->
-      database.queryParameterQueries.updateOne(
-        name = name,
-        value = value,
-        urlConfigurationId = id.value,
-        updatedAt = currentTimeMillis(),
-      )
+  override suspend fun saveQueryParameters(id: UrlConfiguration.Id, queryParameterValues: Map<String, String>) {
+    withContext(ioDispatcher) {
+      database.transaction {
+        queryParameterValues.entries.forEach { (name, value) ->
+          database.queryParameterQueries.updateOne(
+            name = name,
+            value = value,
+            urlConfigurationId = id.value,
+            updatedAt = currentTimeMillis(),
+          )
+        }
+      }
     }
   }
 
   override suspend fun saveFallbackConfigurations(configurations: List<EnvironmentFallbackConfiguration>) {
-    withContext(Dispatchers.IO) {
+    withContext(ioDispatcher) {
       database.transaction {
         database.fallbackConfigurationQueries.deleteAll()
         configurations.forEach {
@@ -243,10 +256,10 @@ class SqlDelightStore(driver: SqlDriver) : Store {
         EnvironmentFallbackConfiguration(key, baseUrls.split("\n").filter { it.isNotEmpty() }, requestTimeout)
       }
       .asFlow()
-      .map { it.executeAsList() }
+      .mapToList(ioDispatcher)
 
   override suspend fun saveLastSuccessfulFallbackUrl(key: String, baseUrl: String) {
-    withContext(Dispatchers.IO) {
+    withContext(ioDispatcher) {
       database.lastSuccessfulFallbackQueries.upsert(LastSuccessfulFallback(key, baseUrl))
     }
   }
@@ -254,5 +267,9 @@ class SqlDelightStore(driver: SqlDriver) : Store {
   override fun lastSuccessfulFallbackUrls(): Flow<Map<String, String>> = database.lastSuccessfulFallbackQueries
     .findAll()
     .asFlow()
-    .map { query -> query.executeAsList().associate { it.fallbackKey to it.baseUrl } }
+    .mapToList(ioDispatcher)
+    .map { list -> list.associate { it.fallbackKey to it.baseUrl } }
 }
+
+// Dispatchers.IO, or Dispatchers.Default on web which has no IO and whose driver is asynchronous anyway
+internal expect val ioDispatcher: CoroutineDispatcher

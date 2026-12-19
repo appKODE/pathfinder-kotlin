@@ -16,6 +16,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import ru.kode.pathfinder.EnvironmentFallbackConfiguration
 import ru.kode.pathfinder.PathFinder
+import ru.kode.pathfinder.test.FakeStore
+import ru.kode.pathfinder.test.dev
+import ru.kode.pathfinder.test.prod
+import ru.kode.pathfinder.test.testConfiguration
+import ru.kode.pathfinder.test.users
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
@@ -132,7 +137,7 @@ class UrlListUiTest {
     composeRule.onNodeWithText("https://a0.test\nhttps://a1.test").assertExists()
   }
 
-  // the view model runs on Dispatchers.Default which compose test idling does not track;
+  // store writes run on Dispatchers.Default which compose test idling does not track;
   // generous timeout for the cold Robolectric start on CI, the wait returns as soon as the condition holds
   private fun waitForText(text: String) = composeRule.waitUntil(30_000) {
     composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()

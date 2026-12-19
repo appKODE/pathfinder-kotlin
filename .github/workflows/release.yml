@@ -38,12 +38,12 @@ jobs:
       - name: Install Android SDK packages
         run: |
           sdkmanager --install \
-            "platforms;android-36" \
+            "platforms;android-37.1" \
             "build-tools;36.0.0"
       - name: Run tests
         run: |
           ./gradlew --no-daemon --stacktrace \
-            jvmTest \
+            allTests \
             test \
             koverVerify
 

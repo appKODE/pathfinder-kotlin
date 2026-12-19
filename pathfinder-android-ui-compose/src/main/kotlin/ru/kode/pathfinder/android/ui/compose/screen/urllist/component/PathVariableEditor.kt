@@ -16,10 +16,9 @@ import androidx.compose.material.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import ru.kode.pathfinder.android.ui.compose.R
-import ru.kode.pathfinder.android.ui.compose.screen.urllist.entity.PathVariableEditorProps
+import ru.kode.pathfinder.ui.PathVariableEditorProps
+import ru.kode.pathfinder.ui.Texts
 
 @Composable
 internal fun PathVariableEditor(
@@ -33,7 +32,7 @@ internal fun PathVariableEditor(
     modifier = modifier.fillMaxWidth().background(Color.White).padding(24.dp),
   ) {
     Text(
-      text = stringResource(id = R.string.pathfinder_edit_path_variables_dialog_title),
+      text = Texts.EDIT_PATH_VARIABLES_TITLE,
       style = MaterialTheme.typography.h6
     )
     Spacer(modifier = Modifier.height(24.dp))
@@ -44,11 +43,11 @@ internal fun PathVariableEditor(
     Spacer(modifier = Modifier.height(24.dp))
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
       TextButton(onClick = onDismiss) {
-        Text(text = stringResource(id = R.string.pathfinder_action_cancel))
+        Text(text = Texts.CANCEL)
       }
       Spacer(modifier = Modifier.width(16.dp))
       TextButton(onClick = onConfirm) {
-        Text(text = stringResource(id = R.string.pathfinder_action_save))
+        Text(text = Texts.SAVE)
       }
     }
   }

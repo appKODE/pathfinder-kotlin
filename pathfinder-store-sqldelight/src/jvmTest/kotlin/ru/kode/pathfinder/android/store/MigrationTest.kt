@@ -1,5 +1,6 @@
 package ru.kode.pathfinder.android.store
 
+import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -78,7 +79,7 @@ class MigrationTest {
   fun `0_11_x data is readable after the migration`() = runTest {
     insert011Rows()
 
-    PathFinderDatabase.Schema.migrate(driver, 2, 3)
+    PathFinderDatabase.Schema.synchronous().migrate(driver, 2, 3)
     val store = SqlDelightStore(driver)
 
     assertEquals(EnvironmentId("prod"), store.readActiveEnvironmentId())
@@ -95,7 +96,7 @@ class MigrationTest {
   @Test
   fun `saving the same configuration after the migration keeps 0_11_x overrides`() = runTest {
     insert011Rows()
-    PathFinderDatabase.Schema.migrate(driver, 2, 3)
+    PathFinderDatabase.Schema.synchronous().migrate(driver, 2, 3)
     val store = SqlDelightStore(driver)
 
     store.saveConfiguration(configuration)
@@ -115,9 +116,9 @@ class MigrationTest {
       stored.saveConfiguration(configuration)
       stored.replaceEnvironment(dynamic)
       stored.changeActiveEnvironment(prod.id)
-      stored.updatePathVariables(stored.readUrlConfiguration(users.id, prod.id)!!.id, mapOf("id" to "42"))
+      stored.savePathVariables(stored.readUrlConfiguration(users.id, prod.id)!!.id, mapOf("id" to "42"))
 
-      PathFinderDatabase.Schema.migrate(driver, 3, 4)
+      PathFinderDatabase.Schema.synchronous().migrate(driver, 3, 4)
       val store = SqlDelightStore(driver)
 
       assertEquals(EnvironmentId("prod"), store.readActiveEnvironmentId())

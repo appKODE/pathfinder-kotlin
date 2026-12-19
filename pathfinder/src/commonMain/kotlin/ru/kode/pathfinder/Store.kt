@@ -19,8 +19,37 @@ interface Store {
   fun urlConfigurations(environmentId: EnvironmentId): Flow<List<UrlConfiguration>>
   suspend fun readUrlConfiguration(urlSpecId: UrlSpecId, environmentId: EnvironmentId): UrlConfiguration?
 
-  fun updatePathVariables(id: UrlConfiguration.Id, pathVariableValues: Map<String, String>)
-  fun updateQueryParameters(id: UrlConfiguration.Id, queryParameterValues: Map<String, String>)
+  /**
+   * Saves values of path variables of url configuration [id]. Delegates to [updatePathVariables] by default,
+   * so stores written before it was added keep working.
+   */
+  suspend fun savePathVariables(id: UrlConfiguration.Id, pathVariableValues: Map<String, String>) {
+    @Suppress("DEPRECATION")
+    updatePathVariables(id, pathVariableValues)
+  }
+
+  /**
+   * Saves values of query parameters of url configuration [id]. Delegates to [updateQueryParameters] by default,
+   * so stores written before it was added keep working.
+   */
+  suspend fun saveQueryParameters(id: UrlConfiguration.Id, queryParameterValues: Map<String, String>) {
+    @Suppress("DEPRECATION")
+    updateQueryParameters(id, queryParameterValues)
+  }
+
+  @Deprecated(
+    "Blocks the caller, and an asynchronous store (web) can't implement it",
+    ReplaceWith("savePathVariables(id, pathVariableValues)"),
+  )
+  fun updatePathVariables(id: UrlConfiguration.Id, pathVariableValues: Map<String, String>): Unit =
+    throw UnsupportedOperationException("${this::class.simpleName} implements savePathVariables only")
+
+  @Deprecated(
+    "Blocks the caller, and an asynchronous store (web) can't implement it",
+    ReplaceWith("saveQueryParameters(id, queryParameterValues)"),
+  )
+  fun updateQueryParameters(id: UrlConfiguration.Id, queryParameterValues: Map<String, String>): Unit =
+    throw UnsupportedOperationException("${this::class.simpleName} implements saveQueryParameters only")
 
   // Fallbacks. The defaults do not persist them: PathFinder keeps them in memory until the process dies.
 

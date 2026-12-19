@@ -24,92 +24,92 @@ import androidx.compose.material.Text
 import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import ru.kode.amvi.component.compose.rememberViewIntents
 import ru.kode.pathfinder.Environment
 import ru.kode.pathfinder.EnvironmentFallbackConfiguration
 import ru.kode.pathfinder.EnvironmentId
+import ru.kode.pathfinder.Store
 import ru.kode.pathfinder.UrlConfiguration
-import ru.kode.pathfinder.android.ui.compose.R
-import ru.kode.pathfinder.android.ui.compose.base.BaseScreenUi
 import ru.kode.pathfinder.android.ui.compose.screen.urllist.component.PathVariableEditor
 import ru.kode.pathfinder.android.ui.compose.screen.urllist.component.QueryParameterEditor
 import ru.kode.pathfinder.android.ui.compose.screen.urllist.component.UrlListItem
-import ru.kode.pathfinder.android.ui.compose.screen.urllist.entity.PathVariableEditorProps
-import ru.kode.pathfinder.android.ui.compose.screen.urllist.entity.QueryParameterEditorProps
+import ru.kode.pathfinder.ui.PathVariableEditorProps
+import ru.kode.pathfinder.ui.QueryParameterEditorProps
+import ru.kode.pathfinder.ui.Texts
+import ru.kode.pathfinder.ui.UrlListModel
+import ru.kode.pathfinder.ui.ViewState
 
 @Composable
-internal fun UrlListUi(viewModel: UrlListViewModel) {
-  BaseScreenUi(viewModel = viewModel, screenIntents = rememberViewIntents()) { state, intents ->
-    val content = state.content ?: return@BaseScreenUi
-    ModalBottomSheetScaffold(contentState = content, intents) {
-      Column(
-        modifier = Modifier
-          .navigationBarsPadding()
-          .imePadding(),
-      ) {
-        Spacer(modifier = Modifier.height(16.dp))
-        ActiveEnvironmentHeader(content, intents)
-        Spacer(modifier = Modifier.height(16.dp))
-        Divider()
-        UrlList(content.urls, content.activeEnvironment.additionalBaseUrls, content.fallbacks, intents)
-        if (content.showPathVariableEditor != null) {
-          PathVariableEditorDialog(props = content.showPathVariableEditor, intents)
-        }
-        if (content.showQueryParameterEditor != null) {
-          QueryParameterEditorDialog(props = content.showQueryParameterEditor, intents)
-        }
-      }
+internal fun UrlListUi(store: Store) {
+  val scope = rememberCoroutineScope()
+  val model = remember(store) { UrlListModel(store, scope) }
+  val state by model.state.collectAsState()
+  val content = state.content ?: return
+  ModalBottomSheetScaffold(contentState = content, model) {
+    Column(
+      modifier = Modifier
+        .navigationBarsPadding()
+        .imePadding(),
+    ) {
+      Spacer(modifier = Modifier.height(16.dp))
+      ActiveEnvironmentHeader(content, model)
+      Spacer(modifier = Modifier.height(16.dp))
+      Divider()
+      UrlList(content.urls, content.activeEnvironment.additionalBaseUrls, content.fallbacks, model)
+      content.showPathVariableEditor?.let { PathVariableEditorDialog(props = it, model) }
+      content.showQueryParameterEditor?.let { QueryParameterEditorDialog(props = it, model) }
     }
   }
 }
 
 @Composable
-private fun PathVariableEditorDialog(props: PathVariableEditorProps, intents: Intents) {
+private fun PathVariableEditorDialog(props: PathVariableEditorProps, model: UrlListModel) {
   val editorState = remember { props.variables.toMutableStateList() }
-  Dialog(onDismissRequest = intents.dismissEditPathVariablesDialog) {
+  Dialog(onDismissRequest = model::dismissPathVariableEditor) {
     PathVariableEditor(
       props = props.copy(variables = editorState),
       onValueChange = { index, value ->
         editorState[index] = editorState[index].copy(value = value)
       },
-      onConfirm = { intents.saveEditedPathVariables(editorState) },
-      onDismiss = intents.dismissEditPathVariablesDialog,
+      onConfirm = { model.savePathVariables(editorState) },
+      onDismiss = model::dismissPathVariableEditor,
     )
   }
 }
 
 @Composable
-private fun QueryParameterEditorDialog(props: QueryParameterEditorProps, intents: Intents) {
+private fun QueryParameterEditorDialog(props: QueryParameterEditorProps, model: UrlListModel) {
   val editorState = remember { props.parameters.toMutableStateList() }
-  Dialog(onDismissRequest = intents.dismissEditQueryParametersDialog) {
+  Dialog(onDismissRequest = model::dismissQueryParameterEditor) {
     QueryParameterEditor(
       props = props.copy(parameters = editorState),
       onValueChange = { index, value ->
         editorState[index] = editorState[index].copy(value = value)
       },
-      onConfirm = { intents.saveEditedQueryParameters(editorState) },
-      onDismiss = intents.dismissEditQueryParametersDialog,
+      onConfirm = { model.saveQueryParameters(editorState) },
+      onDismiss = model::dismissQueryParameterEditor,
     )
   }
 }
 
 @Composable
-private fun ActiveEnvironmentHeader(state: ViewState.Content, intents: Intents) {
+private fun ActiveEnvironmentHeader(state: ViewState.Content, model: UrlListModel) {
   Column(
     modifier = Modifier
   ) {
     Text(
       modifier = Modifier.padding(horizontal = 24.dp),
       style = MaterialTheme.typography.subtitle1,
-      text = stringResource(id = R.string.pathfinder_url_list_current_env),
+      text = Texts.ACTIVE_ENVIRONMENT,
     )
     Row(
       modifier = Modifier
@@ -123,11 +123,11 @@ private fun ActiveEnvironmentHeader(state: ViewState.Content, intents: Intents) 
         text = state.activeEnvironment.name,
       )
       Spacer(modifier = Modifier.width(16.dp))
-      Button(onClick = intents.changeEnvironment) {
+      Button(onClick = model::changeEnvironment) {
         Text(
           modifier = Modifier,
           style = MaterialTheme.typography.button,
-          text = stringResource(id = R.string.pathfinder_url_list_current_env_change),
+          text = Texts.CHANGE,
         )
       }
     }
@@ -139,7 +139,7 @@ private fun UrlList(
   urls: List<UrlConfiguration>,
   additionalBaseUrls: Map<String, String>,
   fallbacks: List<EnvironmentFallbackConfiguration>,
-  intents: Intents,
+  model: UrlListModel,
 ) {
   val expandedIds = remember { mutableStateListOf<UrlConfiguration.Id>() }
   LazyColumn {
@@ -152,7 +152,7 @@ private fun UrlList(
       }
       UrlListItem(
         props = item,
-        baseUrl = item.baseUrlKey?.let { additionalBaseUrls[it] ?: it },
+        host = Texts.host(item, additionalBaseUrls),
         isExpanded = expandedIds.contains(item.id),
         onClick = {
           if (expandedIds.contains(item.id)) {
@@ -162,10 +162,10 @@ private fun UrlList(
           }
         },
         onEditPathVariablesClick = {
-          intents.editPathVariables(item.id)
+          model.editPathVariables(item.id)
         },
         onEditQueryParametersClick = {
-          intents.editQueryParameters(item.id)
+          model.editQueryParameters(item.id)
         }
       )
     }
@@ -177,15 +177,15 @@ private fun Fallbacks(fallbacks: List<EnvironmentFallbackConfiguration>) {
   Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
     Text(
       style = MaterialTheme.typography.subtitle1,
-      text = stringResource(id = R.string.pathfinder_fallbacks),
+      text = Texts.FALLBACKS,
     )
     fallbacks.forEach { fallback ->
       Spacer(modifier = Modifier.height(8.dp))
       Text(
         style = MaterialTheme.typography.body2,
-        text = stringResource(id = R.string.pathfinder_fallback_key, fallback.key, fallback.requestTimeout),
+        text = Texts.fallbackTitle(fallback),
       )
-      Text(style = MaterialTheme.typography.caption, text = fallback.baseUrls.joinToString("\n"))
+      Text(style = MaterialTheme.typography.caption, text = Texts.fallbackBaseUrls(fallback))
     }
   }
   Divider()
@@ -195,7 +195,7 @@ private fun Fallbacks(fallbacks: List<EnvironmentFallbackConfiguration>) {
 @Composable
 private fun ModalBottomSheetScaffold(
   contentState: ViewState.Content,
-  intents: Intents,
+  model: UrlListModel,
   content: @Composable () -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(
@@ -203,7 +203,7 @@ private fun ModalBottomSheetScaffold(
     skipHalfExpanded = true,
     confirmValueChange = { sheetValue ->
       if (sheetValue == ModalBottomSheetValue.Hidden) {
-        intents.dismissActiveEnvSelector()
+        model.dismissActiveEnvSelector()
       }
       false
     }
@@ -217,18 +217,19 @@ private fun ModalBottomSheetScaffold(
   }
   ModalBottomSheetLayout(
     sheetState = sheetState,
-    sheetContent = { ModalSheetContent(contentState, intents) },
+    sheetContent = { ModalSheetContent(contentState, model) },
     content = content
   )
 }
 
 @Composable
-private fun ModalSheetContent(state: ViewState.Content, intents: Intents) {
-  if (state.showActiveEnvSelector != null) {
+private fun ModalSheetContent(state: ViewState.Content, model: UrlListModel) {
+  val environments = state.showActiveEnvSelector
+  if (environments != null) {
     ActiveEnvSelector(
-      state.showActiveEnvSelector,
+      environments,
       selectedEnvironmentId = state.activeEnvironment.id,
-      intents
+      model
     )
   } else {
     Spacer(modifier = Modifier.height(48.dp))
@@ -239,7 +240,7 @@ private fun ModalSheetContent(state: ViewState.Content, intents: Intents) {
 private fun ActiveEnvSelector(
   environments: List<Environment>,
   selectedEnvironmentId: EnvironmentId,
-  intents: Intents,
+  model: UrlListModel,
 ) {
   Column(
     modifier = Modifier
@@ -249,12 +250,12 @@ private fun ActiveEnvSelector(
     Text(
       modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
       style = MaterialTheme.typography.h6,
-      text = stringResource(id = R.string.pathfinder_select_environment_title),
+      text = Texts.SELECT_ENVIRONMENT_TITLE,
     )
     environments.forEach { item ->
       Row(
         modifier = Modifier
-          .clickable(onClick = { intents.setActiveEnvironment(item.id) })
+          .clickable(onClick = { model.setActiveEnvironment(item.id) })
           .heightIn(min = 48.dp)
           .fillMaxWidth()
           .padding(horizontal = 24.dp),

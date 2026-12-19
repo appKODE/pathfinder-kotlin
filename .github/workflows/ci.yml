@@ -37,18 +37,54 @@ jobs:
       - name: Install Android SDK packages
         run: |
           sdkmanager --install \
-            "platforms;android-36" \
+            "platforms;android-37.1" \
             "build-tools;36.0.0"
 
       - name: Run ktlint (Spotless)
         run: ./gradlew --no-daemon --stacktrace spotlessCheck
 
       - name: Run tests and assemble validations
+        # allTests: jvm, Android host, js and wasmJs (headless Chrome of the runner); Apple targets are skipped here
         run: |
-          ./gradlew --no-daemon --stacktrace \
-            jvmTest \
+          ./gradlew --no-daemon --stacktrace --continue \
+            allTests \
             test \
             koverVerify \
             :pathfinder-store-sqldelight:assemble \
+            :pathfinder-ui-compose:assemble \
             :pathfinder-android-ui-compose:assembleDebug \
             :pathfinder-android-sample:assembleDebug
+
+      - name: Publish to Maven Local, check web variants
+        run: |
+          # publications are always signed: sign with a throwaway key
+          gpg --batch --passphrase '' --quick-gen-key ci-local-publish@localhost default default never
+          export ORG_GRADLE_PROJECT_signingInMemoryKey="$(gpg --armor --export-secret-keys ci-local-publish@localhost)"
+          export ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=''
+          ./gradlew --no-daemon --stacktrace publishToMavenLocal
+          for artifact in pathfinder pathfinder-store-sqldelight pathfinder-ui-common pathfinder-ui-compose; do
+            module=~/.m2/repository/ru/kode/pathfinder/$artifact/*/$artifact-*.module
+            grep -q '"name": "jsApiElements-published"' $module
+            grep -q '"name": "wasmJsApiElements-published"' $module
+            echo "$artifact: js and wasmJs variants published"
+          done
+
+  apple:
+    runs-on: macos-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Apple tests
+        run: ./gradlew --no-daemon --stacktrace --continue iosSimulatorArm64Test macosArm64Test

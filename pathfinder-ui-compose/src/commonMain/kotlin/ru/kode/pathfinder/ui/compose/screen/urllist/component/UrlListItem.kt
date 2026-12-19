@@ -1,0 +1,143 @@
+package ru.kode.pathfinder.ui.compose.screen.urllist.component
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.Button
+import androidx.compose.material.ButtonDefaults
+import androidx.compose.material.ContentAlpha
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import ru.kode.pathfinder.UrlConfiguration
+import ru.kode.pathfinder.UrlSpec
+import ru.kode.pathfinder.ui.Texts
+
+@Composable
+internal fun UrlListItem(
+  modifier: Modifier = Modifier,
+  props: UrlConfiguration,
+  onClick: () -> Unit,
+  onEditPathVariablesClick: () -> Unit,
+  onEditQueryParametersClick: () -> Unit,
+  isExpanded: Boolean,
+  host: String? = null,
+) {
+  Column(modifier = modifier) {
+    Row(
+      modifier = Modifier
+        .clickable(onClick = onClick)
+        .fillMaxWidth()
+        .padding(vertical = 12.dp, horizontal = 16.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      MethodTag(name = props.httpMethod.name)
+      Spacer(modifier = Modifier.width(12.dp))
+      Column {
+        Text(
+          style = MaterialTheme.typography.subtitle1,
+          fontWeight = FontWeight.Bold,
+          text = props.pathTemplate,
+        )
+        Text(
+          style = MaterialTheme.typography.caption,
+          color = MaterialTheme.colors.onSurface.copy(alpha = ContentAlpha.medium),
+          text = props.name,
+        )
+        if (host != null) {
+          Text(
+            style = MaterialTheme.typography.caption,
+            color = MaterialTheme.colors.onSurface.copy(alpha = ContentAlpha.medium),
+            text = host,
+          )
+        }
+      }
+    }
+    if (isExpanded) {
+      Details(
+        pathVariables = props.pathVariableValues,
+        queryParameters = props.queryParameterValues,
+        onEditPathVariablesClick = onEditPathVariablesClick,
+        onEditQueryParametersClick = onEditQueryParametersClick,
+      )
+    }
+  }
+}
+
+@Composable
+private fun Details(
+  pathVariables: Map<String, String>,
+  queryParameters: Map<String, String>,
+  onEditPathVariablesClick: () -> Unit,
+  onEditQueryParametersClick: () -> Unit,
+) {
+  Column(
+    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+  ) {
+    if (pathVariables.isNotEmpty()) {
+      Text(
+        modifier = Modifier,
+        style = MaterialTheme.typography.body1,
+        color = MaterialTheme.colors.onSurface.copy(alpha = ContentAlpha.medium),
+        text = Texts.PATH_VARIABLES,
+      )
+      Column {
+        Text(
+          modifier = Modifier.padding(start = 16.dp),
+          style = MaterialTheme.typography.body1,
+          text = Texts.values(pathVariables),
+        )
+        Button(
+          onClick = onEditPathVariablesClick,
+          colors = ButtonDefaults.textButtonColors(),
+          elevation = ButtonDefaults.elevation(0.dp, 0.dp, 0.dp)
+        ) {
+          Text(text = Texts.EDIT)
+        }
+      }
+    }
+    if (queryParameters.isNotEmpty()) {
+      Text(
+        modifier = Modifier,
+        style = MaterialTheme.typography.body1,
+        color = MaterialTheme.colors.onSurface.copy(alpha = ContentAlpha.medium),
+        text = Texts.QUERY_PARAMETERS,
+      )
+      Column {
+        Text(
+          modifier = Modifier.padding(start = 16.dp),
+          style = MaterialTheme.typography.body1,
+          text = Texts.values(queryParameters),
+        )
+        Button(
+          onClick = onEditQueryParametersClick,
+          colors = ButtonDefaults.textButtonColors(),
+          elevation = ButtonDefaults.elevation(0.dp, 0.dp, 0.dp)
+        ) {
+          Text(text = Texts.EDIT)
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun MethodTag(modifier: Modifier = Modifier, name: String) {
+  Text(
+    modifier = modifier
+      .border(width = 1.dp, color = MaterialTheme.colors.secondary)
+      .padding(4.dp),
+    color = MaterialTheme.colors.secondary,
+    style = MaterialTheme.typography.caption,
+    text = name
+  )
+}

@@ -17,13 +17,12 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ru.kode.pathfinder.UrlConfiguration
 import ru.kode.pathfinder.UrlSpec
-import ru.kode.pathfinder.android.ui.compose.R
+import ru.kode.pathfinder.ui.Texts
 
 @Composable
 internal fun UrlListItem(
@@ -33,7 +32,7 @@ internal fun UrlListItem(
   onEditPathVariablesClick: () -> Unit,
   onEditQueryParametersClick: () -> Unit,
   isExpanded: Boolean,
-  baseUrl: String? = null,
+  host: String? = null,
 ) {
   Column(modifier = modifier) {
     Row(
@@ -56,11 +55,11 @@ internal fun UrlListItem(
           color = MaterialTheme.colors.onSurface.copy(alpha = ContentAlpha.medium),
           text = props.name,
         )
-        if (baseUrl != null) {
+        if (host != null) {
           Text(
             style = MaterialTheme.typography.caption,
             color = MaterialTheme.colors.onSurface.copy(alpha = ContentAlpha.medium),
-            text = baseUrl.substringAfter("://").substringBefore('/'),
+            text = host,
           )
         }
       }
@@ -91,30 +90,20 @@ private fun Details(
         modifier = Modifier,
         style = MaterialTheme.typography.body1,
         color = MaterialTheme.colors.onSurface.copy(alpha = ContentAlpha.medium),
-        text = stringResource(id = R.string.pathfinder_url_path_variables),
+        text = Texts.PATH_VARIABLES,
       )
       Column {
-        if (pathVariables.all { it.value.isEmpty() }) {
-          Text(
-            modifier = Modifier.padding(start = 16.dp),
-            style = MaterialTheme.typography.body1,
-            text = stringResource(id = R.string.pathfinder_no_values),
-          )
-        } else {
-          Text(
-            modifier = Modifier.padding(start = 16.dp),
-            style = MaterialTheme.typography.body1,
-            text = pathVariables
-              .filterValues { it.isNotEmpty() }
-              .entries.joinToString { (key, value) -> "$key=$value" }
-          )
-        }
+        Text(
+          modifier = Modifier.padding(start = 16.dp),
+          style = MaterialTheme.typography.body1,
+          text = Texts.values(pathVariables),
+        )
         Button(
           onClick = onEditPathVariablesClick,
           colors = ButtonDefaults.textButtonColors(),
           elevation = ButtonDefaults.elevation(0.dp, 0.dp, 0.dp)
         ) {
-          Text(text = stringResource(id = R.string.pathfinder_action_edit))
+          Text(text = Texts.EDIT)
         }
       }
     }
@@ -123,30 +112,20 @@ private fun Details(
         modifier = Modifier,
         style = MaterialTheme.typography.body1,
         color = MaterialTheme.colors.onSurface.copy(alpha = ContentAlpha.medium),
-        text = stringResource(id = R.string.pathfinder_url_query_parameters),
+        text = Texts.QUERY_PARAMETERS,
       )
       Column {
-        if (queryParameters.all { it.value.isEmpty() }) {
-          Text(
-            modifier = Modifier.padding(start = 16.dp),
-            style = MaterialTheme.typography.body1,
-            text = stringResource(id = R.string.pathfinder_no_values),
-          )
-        } else {
-          Text(
-            modifier = Modifier.padding(start = 16.dp),
-            style = MaterialTheme.typography.body1,
-            text = queryParameters
-              .filterValues { it.isNotEmpty() }
-              .entries.joinToString { (key, value) -> "$key=$value" }
-          )
-        }
+        Text(
+          modifier = Modifier.padding(start = 16.dp),
+          style = MaterialTheme.typography.body1,
+          text = Texts.values(queryParameters),
+        )
         Button(
           onClick = onEditQueryParametersClick,
           colors = ButtonDefaults.textButtonColors(),
           elevation = ButtonDefaults.elevation(0.dp, 0.dp, 0.dp)
         ) {
-          Text(text = stringResource(id = R.string.pathfinder_action_edit))
+          Text(text = Texts.EDIT)
         }
       }
     }

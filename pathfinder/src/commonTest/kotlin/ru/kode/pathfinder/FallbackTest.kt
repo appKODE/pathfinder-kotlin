@@ -1,6 +1,7 @@
 package ru.kode.pathfinder
 
 import kotlinx.coroutines.test.runTest
+import ru.kode.pathfinder.test.FakeStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

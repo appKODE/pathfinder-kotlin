@@ -13,7 +13,7 @@ version = providers.gradleProperty("versionName").get()
 
 android {
   compileSdk {
-    version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = libs.versions.compileSdkMinor.get().toInt() }
+    version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 1 }
   }
 
   namespace = "ru.kode.pathfinder.android.ui.compose"

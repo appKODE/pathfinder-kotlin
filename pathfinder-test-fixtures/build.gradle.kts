@@ -14,7 +14,7 @@ kotlin {
   androidLibrary {
     namespace = "ru.kode.pathfinder.test"
     compileSdk {
-      version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = libs.versions.compileSdkMinor.get().toInt() }
+      version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 1 }
     }
     minSdk = 21
   }

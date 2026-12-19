@@ -22,15 +22,18 @@ kotlin {
 
   androidLibrary {
     namespace = "ru.kode.pathfinder.ui.compose"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+      version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = libs.versions.compileSdkMinor.get().toInt() }
+    }
     minSdk = 23
   }
 
   iosArm64()
   iosSimulatorArm64()
-  iosX64()
 
   js {
+    // Compose UI tests need a webpack bundle with the Skiko runtime (CMP-4906)
+    binaries.executable()
     browser {
       testTask { useKarma { useChromeHeadless() } }
     }

@@ -12,7 +12,9 @@ group = providers.gradleProperty("pomGroupId").get()
 version = providers.gradleProperty("versionName").get()
 
 android {
-  compileSdk = libs.versions.compileSdk.get().toInt()
+  compileSdk {
+    version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = libs.versions.compileSdkMinor.get().toInt() }
+  }
 
   namespace = "ru.kode.pathfinder.android.ui.compose"
 

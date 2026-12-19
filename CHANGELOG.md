@@ -2,7 +2,8 @@
 
 ## 0.15.0 - 2026-12-19
 * Toolchain: Kotlin 2.4.21, Gradle 9.9.4, AGP 9.5.3, Compose Multiplatform 1.13.0, coroutines 1.11.0,
-  `pathfinder-android-ui-compose` on androidx Compose 1.13.1, `compileSdk` 37
+  `pathfinder-android-ui-compose` on androidx Compose 1.13.1, `compileSdk` 37.1
+* `pathfinder-ui-compose` has no iosX64 target: Compose Multiplatform 1.13 does not publish it
 * Every artifact is multiplatform with one target set: Android, JVM, iosArm64, iosSimulatorArm64, iosX64,
   macosArm64, js (browser), wasmJs (browser). `pathfinder-ui-compose` has no macOS target,
   `pathfinder-android-ui-compose` stays Android-only

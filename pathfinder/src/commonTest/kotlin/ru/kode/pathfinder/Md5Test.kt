@@ -13,7 +13,9 @@ class Md5Test {
       // 80 bytes: two blocks, padding in a separate one
       "1234567890".repeat(8) to "57edf4a22be3c955ac49da2e2107b67a",
     ).forEach { (input, expected) ->
-      val actual = md5(input.encodeToByteArray()).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+      val actual = md5(input.encodeToByteArray()).joinToString("") {
+        (it.toInt() and 0xFF).toString(16).padStart(2, '0')
+      }
       assertEquals(expected, actual, "md5(\"$input\")")
     }
   }

@@ -12,8 +12,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class TextsTest {
-  private fun url(baseUrlKey: String?) =
-    UrlConfiguration(configurationId(dev, users), "users", "User", UrlSpec.HttpMethod.GET, emptyMap(), emptyMap(), baseUrlKey)
+  private fun url(baseUrlKey: String?) = UrlConfiguration(
+    configurationId(dev, users),
+    "users",
+    "User",
+    UrlSpec.HttpMethod.GET,
+    emptyMap(),
+    emptyMap(),
+    baseUrlKey
+  )
 
   @Test
   fun host_is_shown_only_for_an_own_base_url() {

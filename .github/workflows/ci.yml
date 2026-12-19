@@ -46,7 +46,7 @@ jobs:
       - name: Run tests and assemble validations
         # allTests: jvm, Android host, js and wasmJs (headless Chrome of the runner); Apple targets are skipped here
         run: |
-          ./gradlew --no-daemon --stacktrace \
+          ./gradlew --no-daemon --stacktrace --continue \
             allTests \
             test \
             koverVerify \
@@ -73,4 +73,4 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run Apple tests
-        run: ./gradlew --no-daemon --stacktrace iosSimulatorArm64Test macosArm64Test
+        run: ./gradlew --no-daemon --stacktrace --continue iosSimulatorArm64Test macosArm64Test

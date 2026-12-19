@@ -50,7 +50,10 @@ class UrlListModelTest {
 
     model.setActiveEnvironment(prod.id)
 
-    val content = model.awaitContent { it.activeEnvironment == prod && it.urls.all { url -> url.id.value.startsWith("prod_") } }
+    val content = model.awaitContent {
+      it.activeEnvironment == prod &&
+        it.urls.all { url -> url.id.value.startsWith("prod_") }
+    }
     assertNull(content.showActiveEnvSelector)
     assertEquals(prod.id, store.readActiveEnvironmentId())
   }
@@ -65,7 +68,10 @@ class UrlListModelTest {
     assertEquals(listOf(PathVariableEditorProps.Variable("id", "")), editing.showPathVariableEditor?.variables)
 
     model.savePathVariables(listOf(PathVariableEditorProps.Variable("id", "42")))
-    val saved = model.awaitContent { content -> content.urls.first { it.id == id }.pathVariableValues == mapOf("id" to "42") }
+    val saved = model.awaitContent { content ->
+      content.urls.first { it.id == id }.pathVariableValues ==
+        mapOf("id" to "42")
+    }
     assertNull(saved.showPathVariableEditor)
     assertNull(saved.editedId)
 
@@ -85,7 +91,10 @@ class UrlListModelTest {
     assertEquals(listOf(QueryParameterEditorProps.Parameter("lang", "")), editing.showQueryParameterEditor?.parameters)
 
     model.saveQueryParameters(listOf(QueryParameterEditorProps.Parameter("lang", "en")))
-    val saved = model.awaitContent { content -> content.urls.first { it.id == id }.queryParameterValues == mapOf("lang" to "en") }
+    val saved = model.awaitContent { content ->
+      content.urls.first { it.id == id }.queryParameterValues ==
+        mapOf("lang" to "en")
+    }
     assertNull(saved.showQueryParameterEditor)
     assertNull(saved.editedId)
 

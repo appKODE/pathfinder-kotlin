@@ -20,7 +20,8 @@ object Texts {
   const val EDIT_PATH_VARIABLES_TITLE = "Edit variables"
   const val EDIT_QUERY_PARAMETERS_TITLE = "Edit parameters"
 
-  fun fallbackTitle(fallback: EnvironmentFallbackConfiguration) = "${fallback.key}, timeout ${fallback.requestTimeout} ms"
+  fun fallbackTitle(fallback: EnvironmentFallbackConfiguration) =
+    "${fallback.key}, timeout ${fallback.requestTimeout} ms"
 
   fun fallbackBaseUrls(fallback: EnvironmentFallbackConfiguration) = fallback.baseUrls.joinToString("\n")
 

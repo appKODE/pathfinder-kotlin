@@ -47,14 +47,11 @@ class SqlDelightStoreTest {
   private lateinit var store: SqlDelightStore
 
   // a new in-memory database with the schema for each test
+  // not closed: PathFinder instances of a test keep observing the store in background
   private fun test(body: suspend () -> Unit) = runTest {
     driver = createTestDriver()
     store = SqlDelightStore(driver)
-    try {
-      body()
-    } finally {
-      driver.close()
-    }
+    body()
   }
 
   @Test

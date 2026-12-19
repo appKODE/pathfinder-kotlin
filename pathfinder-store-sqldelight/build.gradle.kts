@@ -74,6 +74,10 @@ kotlin {
       implementation(npm("@cashapp/sqldelight-sqljs-worker", libs.versions.sqlDelight.get()))
       implementation(npm("sql.js", "1.12.0"))
     }
+    wasmJsTest.dependencies {
+      // org.w3c.dom.Worker of Kotlin/Wasm
+      implementation(libs.kotlinxBrowser)
+    }
   }
 }
 

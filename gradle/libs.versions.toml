@@ -35,6 +35,7 @@ sqlDelightCoroutines = { module = "app.cash.sqldelight:coroutines-extensions", v
 activityCompose = { module = "androidx.activity:activity-compose", version.ref = "androidExtensions" }
 androidXCoreKtx = { module = "androidx.core:core-ktx", version.ref = "androidXCore" }
 appCompat = { module = "androidx.appcompat:appcompat", version.ref = "appCompat" }
+kotlinxBrowser = { module = "org.jetbrains.kotlinx:kotlinx-browser", version = "0.6.1" }
 sqlDelightWebWorkerDriver = { module = "app.cash.sqldelight:web-worker-driver", version.ref = "sqlDelight" }
 cmpRuntime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
 cmpFoundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }

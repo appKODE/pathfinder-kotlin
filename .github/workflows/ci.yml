@@ -55,6 +55,16 @@ jobs:
             :pathfinder-android-ui-compose:assembleDebug \
             :pathfinder-android-sample:assembleDebug
 
+      - name: Publish to Maven Local, check web variants
+        run: |
+          ./gradlew --no-daemon --stacktrace publishToMavenLocal
+          for artifact in pathfinder pathfinder-store-sqldelight pathfinder-ui-common pathfinder-ui-compose; do
+            module=~/.m2/repository/ru/kode/pathfinder/$artifact/*/$artifact-*.module
+            grep -q '"name": "jsApiElements-published"' $module
+            grep -q '"name": "wasmJsApiElements-published"' $module
+            echo "$artifact: js and wasmJs variants published"
+          done
+
   apple:
     runs-on: macos-latest
     timeout-minutes: 90

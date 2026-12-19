@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.15.0 - 2026-12-19
+* Toolchain: Kotlin 2.4.21, Gradle 9.9.4, AGP 9.5.3, Compose Multiplatform 1.13.0, coroutines 1.11.0,
+  `pathfinder-android-ui-compose` on androidx Compose 1.13.1, `compileSdk` 37
 * Every artifact is multiplatform with one target set: Android, JVM, iosArm64, iosSimulatorArm64, iosX64,
   macosArm64, js (browser), wasmJs (browser). `pathfinder-ui-compose` has no macOS target,
   `pathfinder-android-ui-compose` stays Android-only
@@ -22,6 +24,17 @@
 * `pathfinder-android-ui-compose` uses `pathfinder-ui-common` and no longer depends on amvi (and unicorn2).
   `UrlListViewModel`, `Intents`, `ViewState`, `BaseScreenUi` and the editor props leave its public API (the state
   and props are in `ru.kode.pathfinder.ui` now), its string resources are replaced by `Texts`
+
+### Migration
+* Drivers created by hand for `SqlDelightStore(driver)`: wrap them with `PathFinderDatabase.Schema.synchronous()`
+  (`app.cash.sqldelight.async.coroutines`), the schema is asynchronous now
+* Custom `Store` implementations: implement `savePathVariables` / `saveQueryParameters` (suspend) instead of the
+  deprecated `updatePathVariables` / `updateQueryParameters`
+* `pathfinder-android-ui-compose`: `UrlListViewModel`, `Intents` and `BaseScreenUi` are removed, `ViewState` and the
+  editor props moved to `ru.kode.pathfinder.ui`; use the panel entry point instead of the removed classes
+* Overridden `pathfinder-android-ui-compose` string resources (`strings.xml`) no longer apply: texts come from
+  `Texts` in `pathfinder-ui-common`
+* Stores are called on `Dispatchers.Default`: custom stores do their blocking work on IO themselves
 
 ## 0.14.2 - 2026-11-11
 * `pathfinder-android-ui-compose` moves to amvi 0.10.0, which depends on `ru.kode:unicorn2` 2.3.0 instead of

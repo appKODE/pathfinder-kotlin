@@ -32,9 +32,7 @@ kotlin {
 
   js {
     browser {
-      // Compose UI tests need the skiko runtime which Karma does not load for Kotlin/JS (ReferenceError);
-      // the same tests run in the browser on wasmJs
-      testTask { enabled = false }
+      testTask { useKarma { useChromeHeadless() } }
     }
   }
 

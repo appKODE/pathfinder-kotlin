@@ -1,23 +1,23 @@
 [versions]
 # Should be equal to the Gradle embedded Kotlin version to prevent multiple Kotlin Compiler Daemon instances
-kotlin = "2.3.20"
+kotlin = "2.4.21"
 ktlint = "1.8.0"
-coroutines = "1.10.2"
-compose = "1.10.6"
+coroutines = "1.11.0"
+compose = "1.13.1"
 sqlDelight = "2.4.1"
-androidExtensions = "1.13.0"
-androidXCore = "1.18.0"
+androidExtensions = "1.13.1"
+androidXCore = "1.20.0"
 appCompat = "1.8.0"
-spotless = "8.4.0"
+spotless = "8.12.0"
 # Compose Multiplatform for pathfinder-ui-compose; androidx `compose` above is for the Android-only UI
-composeMultiplatform = "1.10.3"
-agp = "9.0.1"
+composeMultiplatform = "1.13.0"
+agp = "9.5.3"
 vanniktechMavenPublish = "0.37.0"
 kover = "0.9.11"
-robolectric = "4.17"
+robolectric = "4.18.1"
 junit4 = "4.13.2"
-junitVintage = "5.14.4"
-compileSdk = "36"
+junitVintage = "6.1.3"
+compileSdk = "37"
 targetSdk = "36"
 
 [libraries]
@@ -43,10 +43,10 @@ cmpMaterial = { module = "org.jetbrains.compose.material:material", version.ref 
 cmpUiTest = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
 composeUiTestJunit4 = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "compose" }
 composeUiTestManifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "compose" }
-robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+robolectric = "4.18.1"
 junit4 = { module = "junit:junit", version.ref = "junit4" }
 junitVintageEngine = { module = "org.junit.vintage:junit-vintage-engine", version.ref = "junitVintage" }
-junitPlatformLauncher = { module = "org.junit.platform:junit-platform-launcher", version = "1.14.4" }
+junitPlatformLauncher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitVintage" }
 
 [bundles]
 coroutines = [ "coroutines-core" ]
@@ -54,9 +54,9 @@ compose = [ "composeUi", "composeMaterial", "composeTooling", "composeRuntime" ]
 
 [plugins]
 sqlDelight = { id = "app.cash.sqldelight", version.ref = "sqlDelight" }
-spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+spotless = "8.12.0"
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
-composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+composeMultiplatform = "1.13.0"
 kotlinCompose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 androidLibrary = { id = "com.android.library", version.ref = "agp" }
 androidKmpLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }

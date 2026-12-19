@@ -36,4 +36,3 @@ data class Configuration(
 
 private fun ByteArray.toHexString(): String = joinToString("") { (0xFF and it.toInt()).toString(16).padStart(2, '0') }
 
-internal expect fun md5(input: ByteArray): ByteArray

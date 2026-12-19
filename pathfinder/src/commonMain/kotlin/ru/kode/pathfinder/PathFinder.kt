@@ -2,7 +2,6 @@ package ru.kode.pathfinder
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +40,8 @@ class PathFinder private constructor(val store: Store, initialEnvironment: Envir
     }
   }
 
-  private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  // the store moves its own blocking work off this dispatcher; there is no Dispatchers.IO on web
+  private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private val mutationMutex = Mutex()
   private val refreshMutex = Mutex()
 

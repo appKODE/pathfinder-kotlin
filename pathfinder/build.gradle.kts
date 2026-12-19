@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+
 plugins {
   alias(libs.plugins.kotlinMultiplatform)
   alias(libs.plugins.androidKmpLibrary)
@@ -26,6 +28,20 @@ kotlin {
   iosArm64()
   iosSimulatorArm64()
   iosX64()
+  macosArm64()
+
+  js {
+    browser {
+      testTask { useKarma { useChromeHeadless() } }
+    }
+  }
+
+  @OptIn(ExperimentalWasmDsl::class)
+  wasmJs {
+    browser {
+      testTask { useKarma { useChromeHeadless() } }
+    }
+  }
 
   sourceSets {
     commonMain.dependencies {
@@ -33,6 +49,7 @@ kotlin {
     }
     commonTest.dependencies {
       implementation(kotlin("test"))
+      implementation(project(":pathfinder-test-fixtures"))
       implementation(libs.coroutines.test)
     }
   }

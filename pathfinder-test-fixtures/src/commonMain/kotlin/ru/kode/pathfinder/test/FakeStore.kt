@@ -1,4 +1,4 @@
-package ru.kode.pathfinder
+package ru.kode.pathfinder.test
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -7,9 +7,17 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.yield
+import ru.kode.pathfinder.Configuration
+import ru.kode.pathfinder.Environment
+import ru.kode.pathfinder.EnvironmentFallbackConfiguration
+import ru.kode.pathfinder.EnvironmentId
+import ru.kode.pathfinder.Store
+import ru.kode.pathfinder.UrlConfiguration
+import ru.kode.pathfinder.UrlSpec
+import ru.kode.pathfinder.UrlSpecId
 
 /**
- * In-memory [Store] which follows the contract of the SQLDelight store: stored path variables and
+ * In-memory [Store] for tests which follows the contract of the SQLDelight store: stored path variables and
  * query parameters exist for every declared name with an empty value until they are overridden.
  */
 class FakeStore : Store {
@@ -17,6 +25,8 @@ class FakeStore : Store {
   private val state = MutableStateFlow(State())
   private val overrides = MutableStateFlow<Map<UrlConfiguration.Id, Overrides>>(emptyMap())
   private var specs = emptyList<UrlSpec>()
+
+  private val fallbacks = MutableStateFlow(emptyList<EnvironmentFallbackConfiguration>())
 
   private data class State(val environments: List<Environment> = emptyList(), val activeId: EnvironmentId? = null)
 
@@ -67,11 +77,11 @@ class FakeStore : Store {
     return specs.find { it.id == urlSpecId }?.toConfiguration(environment.id)
   }
 
-  override fun updatePathVariables(id: UrlConfiguration.Id, pathVariableValues: Map<String, String>) {
+  override suspend fun savePathVariables(id: UrlConfiguration.Id, pathVariableValues: Map<String, String>) {
     overrides.value += id to overridesOf(id).let { it.copy(pathVariables = it.pathVariables + pathVariableValues) }
   }
 
-  override fun updateQueryParameters(id: UrlConfiguration.Id, queryParameterValues: Map<String, String>) {
+  override suspend fun saveQueryParameters(id: UrlConfiguration.Id, queryParameterValues: Map<String, String>) {
     overrides.value +=
       id to overridesOf(id).let { it.copy(queryParameters = it.queryParameters + queryParameterValues) }
   }
@@ -92,4 +102,10 @@ class FakeStore : Store {
       baseUrlKey = baseUrlKey,
     )
   }
+
+  override suspend fun saveFallbackConfigurations(configurations: List<EnvironmentFallbackConfiguration>) {
+    fallbacks.value = configurations
+  }
+
+  override fun fallbackConfigurations(): Flow<List<EnvironmentFallbackConfiguration>> = fallbacks
 }

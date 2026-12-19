@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+
 plugins {
   alias(libs.plugins.kotlinMultiplatform)
   alias(libs.plugins.androidKmpLibrary)
@@ -27,6 +29,20 @@ kotlin {
   iosArm64()
   iosSimulatorArm64()
   iosX64()
+  macosArm64()
+
+  js {
+    browser {
+      testTask { useKarma { useChromeHeadless() } }
+    }
+  }
+
+  @OptIn(ExperimentalWasmDsl::class)
+  wasmJs {
+    browser {
+      testTask { useKarma { useChromeHeadless() } }
+    }
+  }
 
   sourceSets {
     commonMain.dependencies {
@@ -38,13 +54,25 @@ kotlin {
     androidMain.dependencies {
       implementation(libs.sqlDelightAndroidDriver)
     }
-    iosMain.dependencies {
+    appleMain.dependencies {
       implementation(libs.sqlDelightNativeDriver)
+    }
+    jvmMain.dependencies {
+      implementation(libs.sqlDelightJvmDriver)
+    }
+    webMain.dependencies {
+      implementation(libs.sqlDelightWebWorkerDriver)
+    }
+    commonTest.dependencies {
+      implementation(kotlin("test"))
+      implementation(libs.coroutines.test)
     }
     jvmTest.dependencies {
       implementation(kotlin("test-junit5"))
-      implementation(libs.coroutines.test)
-      implementation(libs.sqlDelightJvmDriver)
+    }
+    webTest.dependencies {
+      implementation(npm("@cashapp/sqldelight-sqljs-worker", libs.versions.sqlDelight.get()))
+      implementation(npm("sql.js", "1.12.0"))
     }
   }
 }
@@ -53,6 +81,8 @@ sqldelight {
   databases {
     create("PathFinderDatabase") {
       packageName.set("ru.kode.pathfinder.android.store")
+      // the web driver is asynchronous only; sync drivers take the schema via synchronous()
+      generateAsync.set(true)
       schemaOutputDirectory.set(file("src/commonMain/sqldelight/databases"))
     }
   }

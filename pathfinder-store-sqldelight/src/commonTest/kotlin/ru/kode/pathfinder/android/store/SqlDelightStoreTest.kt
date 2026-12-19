@@ -1,8 +1,8 @@
 package ru.kode.pathfinder.android.store
 
-import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.Query
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.db.SqlDriver
-import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -43,11 +43,22 @@ class SqlDelightStoreTest {
     defaultEnvironmentId = dev.id,
   )
 
-  private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { PathFinderDatabase.Schema.create(it) }
-  private val store = SqlDelightStore(driver)
+  private lateinit var driver: SqlDriver
+  private lateinit var store: SqlDelightStore
+
+  // a new in-memory database with the schema for each test
+  private fun test(body: suspend () -> Unit) = runTest {
+    driver = createTestDriver()
+    store = SqlDelightStore(driver)
+    try {
+      body()
+    } finally {
+      driver.close()
+    }
+  }
 
   @Test
-  fun `saveConfiguration on an empty database creates everything`() = runTest {
+  fun `saveConfiguration on an empty database creates everything`() = test {
     store.saveConfiguration(configuration)
 
     assertEquals(listOf(dev, prod), store.readEnvironments())
@@ -69,11 +80,11 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `saving the same configuration again keeps overrides`() = runTest {
+  fun `saving the same configuration again keeps overrides`() = test {
     store.saveConfiguration(configuration)
     val id = store.readUrlConfiguration(users.id, dev.id)!!.id
-    store.updatePathVariables(id, mapOf("id" to "42"))
-    store.updateQueryParameters(id, mapOf("lang" to "en"))
+    store.savePathVariables(id, mapOf("id" to "42"))
+    store.saveQueryParameters(id, mapOf("lang" to "en"))
 
     store.saveConfiguration(configuration)
 
@@ -83,11 +94,11 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `a changed configuration replaces everything and keeps the active environment`() = runTest {
+  fun `a changed configuration replaces everything and keeps the active environment`() = test {
     store.saveConfiguration(configuration)
     store.changeActiveEnvironment(prod.id)
     val id = store.readUrlConfiguration(users.id, prod.id)!!.id
-    store.updatePathVariables(id, mapOf("id" to "42"))
+    store.savePathVariables(id, mapOf("id" to "42"))
 
     store.saveConfiguration(configuration.copy(urlSpecs = listOf(users)))
 
@@ -97,7 +108,7 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `a changed configuration without the active environment falls back to the default`() = runTest {
+  fun `a changed configuration without the active environment falls back to the default`() = test {
     store.saveConfiguration(configuration)
     store.changeActiveEnvironment(prod.id)
 
@@ -109,10 +120,10 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `replaced environment and overrides survive an app restart with the same declared configuration`() = runTest {
+  fun `replaced environment and overrides survive an app restart with the same declared configuration`() = test {
     store.saveConfiguration(configuration)
     val id = store.readUrlConfiguration(users.id, dev.id)!!.id
-    store.updatePathVariables(id, mapOf("id" to "42"))
+    store.savePathVariables(id, mapOf("id" to "42"))
     store.replaceEnvironment(dev.copy(baseUrl = "https://dynamic.example.com"))
 
     // app restart: PathFinder.create saves the declared configuration again
@@ -123,7 +134,7 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `replaceEnvironment with a new id creates url configurations for every spec`() = runTest {
+  fun `replaceEnvironment with a new id creates url configurations for every spec`() = test {
     store.saveConfiguration(configuration)
     val stage = Environment(
       id = EnvironmentId("stage"),
@@ -143,7 +154,7 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `replaceEnvironment with an existing id does not duplicate rows`() = runTest {
+  fun `replaceEnvironment with an existing id does not duplicate rows`() = test {
     store.saveConfiguration(configuration)
     val urlRows = driver.count("UrlConfiguration")
     val pathVariableRows = driver.count("PathVariable")
@@ -159,7 +170,7 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `environment fields round trip`() = runTest {
+  fun `environment fields round trip`() = test {
     store.saveConfiguration(configuration)
 
     store.replaceEnvironment(prod.copy(queryParameters = setOf("x"), additionalBaseUrls = mapOf("a" to "https://a=b")))
@@ -176,7 +187,7 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `changeActiveEnvironment updates the active id`() = runTest {
+  fun `changeActiveEnvironment updates the active id`() = test {
     store.saveConfiguration(configuration)
 
     store.changeActiveEnvironment(prod.id)
@@ -185,7 +196,7 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `readUrlConfiguration and readEnvironmentById of unknown ids return null`() = runTest {
+  fun `readUrlConfiguration and readEnvironmentById of unknown ids return null`() = test {
     store.saveConfiguration(configuration)
 
     assertNull(store.readUrlConfiguration(UrlSpecId("GET_unknown"), dev.id))
@@ -194,7 +205,7 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `flows emit after changes`() = runTest {
+  fun `flows emit after changes`() = test {
     assertNull(store.activeEnvironmentId().awaitFirst { true })
     store.saveConfiguration(configuration)
 
@@ -205,8 +216,8 @@ class SqlDelightStoreTest {
     store.environments().awaitFirst { environments -> environments.any { it.name == "Renamed" } }
 
     val id = store.readUrlConfiguration(users.id, dev.id)!!.id
-    store.updatePathVariables(id, mapOf("id" to "42"))
-    store.updateQueryParameters(id, mapOf("lang" to "en"))
+    store.savePathVariables(id, mapOf("id" to "42"))
+    store.saveQueryParameters(id, mapOf("lang" to "en"))
     val urls = store.urlConfigurations(dev.id).awaitFirst { urls ->
       urls.any { it.pathVariableValues["id"] == "42" && it.queryParameterValues["lang"] == "en" }
     }
@@ -216,7 +227,7 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `PathFinder works on top of the store`() = runTest {
+  fun `PathFinder works on top of the store`() = test {
     val pathFinder = PathFinder.create(store, configuration)
 
     assertEquals("https://dev.example.com/users/1", pathFinder.buildUrl(users.id, mapOf("id" to "1")))
@@ -234,7 +245,7 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `fallback configurations and last successful urls round trip`() = runTest {
+  fun `fallback configurations and last successful urls round trip`() = test {
     val configA = EnvironmentFallbackConfiguration("A", listOf("https://a0.test", "https://a1.test"), 1000)
     val empty = EnvironmentFallbackConfiguration("B", emptyList(), 2000)
 
@@ -253,7 +264,7 @@ class SqlDelightStoreTest {
   }
 
   @Test
-  fun `PathFinder fallbacks and markFallbackSuccess survive a restart`() = runTest {
+  fun `PathFinder fallbacks and markFallbackSuccess survive a restart`() = test {
     val pathFinder = PathFinder.create(store, configuration)
     pathFinder.updateFallbackEnvironments(
       listOf(EnvironmentFallbackConfiguration("A", listOf("https://a0.test", "https://a1.test"), 1000))
@@ -277,16 +288,14 @@ class SqlDelightStoreTest {
   }
 }
 
-internal fun SqlDriver.count(table: String): Long = executeQuery(
-  identifier = null,
-  sql = "SELECT COUNT(*) FROM $table",
-  mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getLong(0) else null) },
-  parameters = 0,
-).value!!
+// a new in-memory database with the schema
+internal expect suspend fun createTestDriver(): SqlDriver
 
-internal fun SqlDriver.queryString(sql: String): String? = executeQuery(
-  identifier = null,
-  sql = sql,
-  mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null) },
-  parameters = 0,
-).value
+// Query + awaitAsOne work with the synchronous and the asynchronous drivers
+internal suspend fun SqlDriver.count(table: String): Long =
+  Query(0, emptyArray(), this, "SELECT COUNT(*) FROM $table") { it.getLong(0)!! }.awaitAsOne()
+
+internal suspend fun SqlDriver.queryString(sql: String): String? =
+  Query(0, emptyArray(), this, sql) { Optional(it.getString(0)) }.awaitAsOne().value
+
+private class Optional<T>(val value: T?)

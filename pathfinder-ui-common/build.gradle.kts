@@ -1,0 +1,102 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+
+plugins {
+  alias(libs.plugins.kotlinMultiplatform)
+  alias(libs.plugins.androidKmpLibrary)
+  alias(libs.plugins.vanniktech.maven.publish)
+  alias(libs.plugins.kover)
+}
+
+group = providers.gradleProperty("pomGroupId").get()
+version = providers.gradleProperty("versionName").get()
+
+kotlin {
+  jvmToolchain(17)
+
+  jvm {
+    compilerOptions {
+      moduleName.set("pathfinder-ui-common")
+    }
+  }
+
+  androidLibrary {
+    namespace = "ru.kode.pathfinder.ui"
+    compileSdk = libs.versions.compileSdk.get().toInt()
+    minSdk = 21
+  }
+
+  iosArm64()
+  iosSimulatorArm64()
+  iosX64()
+  macosArm64()
+
+  js {
+    browser {
+      testTask { useKarma { useChromeHeadless() } }
+    }
+  }
+
+  @OptIn(ExperimentalWasmDsl::class)
+  wasmJs {
+    browser {
+      testTask { useKarma { useChromeHeadless() } }
+    }
+  }
+
+  sourceSets {
+    commonMain.dependencies {
+      api(project(":pathfinder"))
+    }
+    commonTest.dependencies {
+      implementation(kotlin("test"))
+      implementation(libs.coroutines.test)
+      implementation(project(":pathfinder-test-fixtures"))
+    }
+  }
+}
+
+mavenPublishing {
+  coordinates(artifactId = "pathfinder-ui-common")
+
+  publishToMavenCentral()
+  signAllPublications()
+
+  pom {
+    val pomName: String by project
+    val pomDescription: String by project
+    val pomUrl: String by project
+    val pomScmUrl: String by project
+    val pomScmConnection: String by project
+    val pomScmDevConnection: String by project
+    val pomLicenseName: String by project
+    val pomLicenseUrl: String by project
+    val pomLicenseDist: String by project
+    val pomDeveloperId: String by project
+    val pomDeveloperName: String by project
+
+    name.set(pomName)
+    description.set(pomDescription)
+    url.set(pomUrl)
+
+    scm {
+      url.set(pomScmUrl)
+      connection.set(pomScmConnection)
+      developerConnection.set(pomScmDevConnection)
+    }
+
+    licenses {
+      license {
+        name.set(pomLicenseName)
+        url.set(pomLicenseUrl)
+        distribution.set(pomLicenseDist)
+      }
+    }
+
+    developers {
+      developer {
+        id.set(pomDeveloperId)
+        name.set(pomDeveloperName)
+      }
+    }
+  }
+}

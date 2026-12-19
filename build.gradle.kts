@@ -2,6 +2,7 @@ plugins {
   alias(libs.plugins.kotlinMultiplatform) apply false
   alias(libs.plugins.androidKmpLibrary) apply false
   alias(libs.plugins.kotlinCompose) apply false
+  alias(libs.plugins.composeMultiplatform) apply false
   alias(libs.plugins.androidLibrary) apply false
   alias(libs.plugins.androidApplication) apply false
   alias(libs.plugins.sqlDelight) apply false
@@ -14,6 +15,7 @@ dependencies {
   kover(project(":pathfinder"))
   kover(project(":pathfinder-store-sqldelight"))
   kover(project(":pathfinder-android-ui-compose"))
+  kover(project(":pathfinder-ui-common"))
 }
 
 kover {

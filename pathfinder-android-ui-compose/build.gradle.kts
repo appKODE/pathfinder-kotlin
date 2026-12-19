@@ -39,7 +39,6 @@ kotlin {
     moduleName.set("pathfinder-android-compose")
     optIn.addAll(
       "androidx.compose.material.ExperimentalMaterialApi",
-      "kotlinx.coroutines.ExperimentalCoroutinesApi",
     )
   }
 }
@@ -93,12 +92,12 @@ mavenPublishing {
 
 dependencies {
   api(project(":pathfinder"))
+  implementation(project(":pathfinder-ui-common"))
 
   implementation(libs.bundles.compose)
-  implementation(libs.amviViewModel)
-  implementation(libs.amviCompose)
 
   testImplementation(kotlin("test"))
+  testImplementation(project(":pathfinder-test-fixtures"))
   testImplementation(libs.junit4)
   testImplementation(libs.coroutines.test)
   testImplementation(libs.robolectric)

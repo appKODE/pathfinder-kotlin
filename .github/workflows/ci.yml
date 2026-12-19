@@ -68,6 +68,13 @@ jobs:
             grep -q '"name": "wasmJsApiElements-published"' $module
             echo "$artifact: js and wasmJs variants published"
           done
+          # consumers must not be forced to a newer compileSdk by our AARs
+          for aar in $(find ~/.m2/repository/ru/kode/pathfinder -name '*.aar'); do
+            unzip -p "$aar" META-INF/com/android/build/gradle/aar-metadata.properties > /tmp/aar-metadata.properties
+            min=$(grep '^minCompileSdk=' /tmp/aar-metadata.properties | cut -d= -f2)
+            echo "$(basename "$aar"): minCompileSdk=$min"
+            case "$aar" in *pathfinder-ui-compose*) ;; *) [ "${min:-1}" -le 35 ] ;; esac
+          done
 
   apple:
     runs-on: macos-latest

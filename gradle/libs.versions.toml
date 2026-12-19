@@ -54,9 +54,9 @@ compose = [ "composeUi", "composeMaterial", "composeTooling", "composeRuntime" ]
 
 [plugins]
 sqlDelight = { id = "app.cash.sqldelight", version.ref = "sqlDelight" }
-spotless = "8.12.0"
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
-composeMultiplatform = "1.13.0"
+composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 kotlinCompose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 androidLibrary = { id = "com.android.library", version.ref = "agp" }
 androidKmpLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }

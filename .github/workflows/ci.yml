@@ -57,6 +57,10 @@ jobs:
 
       - name: Publish to Maven Local, check web variants
         run: |
+          # publications are always signed: sign with a throwaway key
+          gpg --batch --passphrase '' --quick-gen-key ci-local-publish@localhost default default never
+          export ORG_GRADLE_PROJECT_signingInMemoryKey="$(gpg --armor --export-secret-keys ci-local-publish@localhost)"
+          export ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=''
           ./gradlew --no-daemon --stacktrace publishToMavenLocal
           for artifact in pathfinder pathfinder-store-sqldelight pathfinder-ui-common pathfinder-ui-compose; do
             module=~/.m2/repository/ru/kode/pathfinder/$artifact/*/$artifact-*.module
